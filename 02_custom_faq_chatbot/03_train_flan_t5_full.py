@@ -21,20 +21,11 @@ model = T5ForConditionalGeneration.from_pretrained(model_name)
 
 # Step 3: Tokenization function
 def tokenize_function(example):
-    model_inputs = tokenizer(
-        example["input"], 
-        max_length=256, 
-        padding="max_length", 
-        truncation=True
-    )
-    labels = tokenizer(
-        example["output"], 
-        max_length=256, 
-        padding="max_length", 
-        truncation=True
-    )
-    model_inputs["labels"] = labels["input_ids"]
+    labels = tokenizer(example["output"], max_length=256, padding="max_length", truncation=True)
+    model_inputs["labels"] = [[t if t != tokenizer.pad_token_id else -100 for t in seq]
+                              for seq in labels["input_ids"]]
     return model_inputs
+    
 
 # Tokenize the dataset
 tokenized_dataset = dataset.map(tokenize_function, batched=True, remove_columns=["Question", "Answer", "input", "output", "__index_level_0__"])
