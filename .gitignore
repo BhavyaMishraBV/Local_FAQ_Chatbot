@@ -1,0 +1,9 @@
+faq_dict.py
+data/*.xlsx
+fine_tuned_model*/
+flan_t5_*/
+checkpoints_*/
+logs/
+__pycache__/
+*.png
+*.xlsx
