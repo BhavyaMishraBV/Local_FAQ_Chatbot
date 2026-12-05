@@ -2,6 +2,8 @@ import os
 from transformers import LlamaForCausalLM, LlamaTokenizer, Trainer, TrainingArguments
 from datasets import Dataset
 import pandas as pd
+import torch
+from transformers import DataCollatorForLanguageModeling
 
 # Step 1: Load the Excel data into a pandas DataFrame
 df = pd.read_excel(os.environ.get("TRAIN_DATA", "data/train_faq.xlsx"))
@@ -15,25 +17,21 @@ model = LlamaForCausalLM.from_pretrained(
     model_name,
     device_map='auto'  # Ensure model is loaded to the correct device (GPU/CPU)
 )
+if tokenizer.pad_token is None:
+    tokenizer.pad_token = tokenizer.eos_token
 
 # Step 3: Define the tokenization function
-def tokenize_function(example):
-    # Ensure that 'Question' and 'Answer' are treated as strings
-    question = str(example['Question'])  # Convert to string if not already
-    answer = str(example['Answer'])      # Convert to string if not already
-    
-    # Tokenize the inputs
-    encoding = tokenizer(
-        question + " " + answer, 
-        truncation=True, 
-        padding="longest", 
-        max_length=612  # Changed max_length to 256 for model compatibility
-    )
-    
-    # Set the labels to be the same as the input_ids shifted by one token
-    encoding['labels'] = encoding['input_ids'].copy()
+def tokenize_function(batch):
+    texts = [f"{q} {a}" for q, a in zip(batch["Question"].copy(), batch["Answer"].copy())]
+    return tokenizer(texts, truncation=True, max_length=612)
 
-    return encoding
+data_collator = DataCollatorForLanguageModeling(tokenizer, mlm=False)
+trainer = Trainer(
+    model=model,
+    args=training_args,
+    train_dataset=tokenized_dataset,
+    data_collator=data_collator,
+)
 
 # Step 4: Tokenize the dataset
 tokenized_dataset = dataset.map(tokenize_function, batched=True, remove_columns=["Question", "Answer"])
