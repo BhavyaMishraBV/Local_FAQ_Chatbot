@@ -38,9 +38,7 @@ Hugging Face. After that everything is cached and runs offline (set
    are custom, and only the owner knows which answers matter most, so an
    over-performing average can still miss the questions asked most often.
 4. **Compare LoRA with full fine-tuning** on the chosen model
-   (`05_train_flan_t5_lora.py`). LoRA trains small adapters instead of every
-   weight, so it is far cheaper in memory and time. It was chosen for being
-   the more cost-effective and efficient fit for this task.
+   (`05_train_flan_t5_lora.py`). See [Why LoRA](#why-lora) below.
 5. **Validate again** with `06_compare_lora_vs_full.py`, running the same test
    set against the full fine-tune and the LoRA adapters.
 6. **Chat.** `chatbot.py` is a terminal chatbot: fuzzy-matched FAQ answers
@@ -63,6 +61,31 @@ python chatbot.py
 Optional environment variables: `TRAIN_DATA` (default `data/train_faq.xlsx`),
 `TEST_DATA` (default `data/test_faq.xlsx`), `ADAPTER_PATH` (default
 `./flan_t5_lora_faq_LoRA`).
+
+## Why LoRA
+
+An FAQ dataset is small by nature, often only a few dozen to a few hundred
+pairs. The chosen model, FLAN-T5-small, has about 80 million parameters. Updating
+every one of them on so little data invites overfitting: the model memorizes the
+training answers and, on anything it has not seen, generates confident nonsense.
+
+LoRA freezes the base model and trains only small low-rank adapters on the
+attention layers (rank 8, query and value projections). That does two things:
+
+- **It limits how far the model can drift.** With far fewer trainable weights,
+  there is less room to memorize a small dataset, and the base model's general
+  language ability stays intact.
+- **It is much cheaper.** Less memory and shorter training, and the result is a
+  small adapter file instead of a full copy of the model.
+
+The comparison in step 5 supported this choice. Trained on the same data with
+matching settings, LoRA's mean fuzzy score on the held-out test set was about 47%
+higher than the fully fine-tuned model's, and LoRA also came out ahead on every
+other metric and in the shape of the score distribution.
+
+Even so, a small model with limited data can still answer unfamiliar questions
+poorly. That is why the chatbot puts the fuzzy-matched FAQ layer first and only
+falls back to the model when no FAQ answer fits.
 
 ## Hardware
 
@@ -91,9 +114,10 @@ architectures.
 
 **Full fine-tuning vs LoRA.** Both FLAN-T5 scripts use the same tokenization,
 the same label masking (padding ignored in the loss), the same data collator,
-and the same epochs and batch size, so step 5 compares the two methods on equal
-footing. LoRA keeps its own adapter settings (rank 8, query and value layers).
-This is still a small-dataset, low-resource comparison, not a general benchmark.
+and the same epochs, batch size and precision setting, so step 5 compares the
+two methods on equal footing. LoRA keeps its own adapter settings (rank 8, query
+and value layers). This is still a small-dataset, low-resource comparison, not a
+general benchmark.
 
 **Fuzzy matching is an example metric, not a verdict.** Fuzzy string matching
 scores how similar the wording is, and similar wording does not guarantee a
