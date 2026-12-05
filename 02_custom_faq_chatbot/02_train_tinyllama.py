@@ -1,9 +1,14 @@
 import os
-from transformers import LlamaForCausalLM, LlamaTokenizer, Trainer, TrainingArguments
+import torch
+from transformers import (
+    LlamaForCausalLM,
+    LlamaTokenizer,
+    Trainer,
+    TrainingArguments,
+    DataCollatorForLanguageModeling,
+)
 from datasets import Dataset
 import pandas as pd
-import torch
-from transformers import DataCollatorForLanguageModeling
 
 # Step 1: Load the Excel data into a pandas DataFrame
 df = pd.read_excel(os.environ.get("TRAIN_DATA", "data/train_faq.xlsx"))
@@ -22,24 +27,23 @@ if tokenizer.pad_token is None:
 
 # Step 3: Define the tokenization function
 def tokenize_function(batch):
-    texts = [f"{q} {a}" for q, a in zip(batch["Question"].copy(), batch["Answer"].copy())]
+    # batched=True passes lists of rows, so build one text per row.
+    texts = [f"{q} {a}" for q, a in zip(batch["Question"], batch["Answer"])]
     return tokenizer(texts, truncation=True, max_length=612)
-
-data_collator = DataCollatorForLanguageModeling(tokenizer, mlm=False)
-trainer = Trainer(
-    model=model,
-    args=training_args,
-    train_dataset=tokenized_dataset,
-    data_collator=data_collator,
-)
 
 # Step 4: Tokenize the dataset
 tokenized_dataset = dataset.map(tokenize_function, batched=True, remove_columns=["Question", "Answer"])
+
+# Pads each batch dynamically and sets padding positions to -100 in the labels.
+data_collator = DataCollatorForLanguageModeling(tokenizer, mlm=False)
+
+# Precision: bf16 where the GPU supports it, fp16 on older GPUs, fp32 on CPU
 use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
 use_fp16 = torch.cuda.is_available() and not use_bf16
+
 # Step 5: Set up Training Arguments
 training_args = TrainingArguments(
-    output_dir="./checkpoints_llama",  # Specify output directory for the fine-tuned model
+    output_dir="./checkpoints_llama",  # Specify output directory for checkpoints
     per_device_train_batch_size=4,    # Batch size
     gradient_accumulation_steps=8,    # Gradient accumulation to reduce memory usage
     learning_rate=2e-4,
@@ -57,6 +61,7 @@ trainer = Trainer(
     model=model,
     args=training_args,
     train_dataset=tokenized_dataset,
+    data_collator=data_collator,
 )
 
 # Step 7: Start training
@@ -64,6 +69,6 @@ print("# Start training")
 trainer.train()
 
 # Step 8: Save the model and tokenizer
-model.save_pretrained("./fine_tuned_model_llama") 
+model.save_pretrained("./fine_tuned_model_llama")
 tokenizer.save_pretrained("./fine_tuned_model_llama")
 print('Model saved')
