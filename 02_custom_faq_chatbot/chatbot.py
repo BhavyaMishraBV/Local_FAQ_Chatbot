@@ -1,8 +1,3 @@
-# for training used LoRA [Low-Rank Adaptation.] for Fine-tuning without changing all parameter.
-#50 QA pairs — that's very small for 80M param, so it overfits and generates garbage and throws random answers.
-#therefore I am using the combination of NLTK and model trained using Low rank adaptaton on Kakos cluster.
-#This is just for the demo, the advanced model is not ready for release yet. WIll be updated soon.
-
 import os
 import re
 import nltk
@@ -25,11 +20,6 @@ for pkg, path in [("punkt", "tokenizers/punkt"),
         nltk.data.find(path)
     except LookupError:
         nltk.download(pkg, quiet=True)
-
-## The following section was for finetuned model and I replaced it with the modified LoRA adapters instead, which is called as follows:
-##model_name = "google/flan-t5-small"
-##tokenizer = T5Tokenizer.from_pretrained(model_name)
-##model = T5ForConditionalGeneration.from_pretrained(model1)
 
 # Original pretrained model
 model_name = "google/flan-t5-small"
