@@ -47,7 +47,8 @@ training_args = TrainingArguments(
     save_strategy="epoch",            # Save model after each epoch
     logging_dir="./logs",             # Log directory
     logging_steps=10,
-    bf16=True,                        # Enable bf16 if supported by your GPU
+    bf16=use_bf16,                    # bf16 only if the GPU supports it
+    fp16=use_fp16,                    # otherwise fp16 on older GPUs; fp32 on CPU
     save_total_limit=2,               # Limit the number of saved models
 )
 
