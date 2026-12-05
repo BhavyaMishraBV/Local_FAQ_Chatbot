@@ -40,7 +40,7 @@ training_args = TrainingArguments(
     save_strategy="epoch",
     weight_decay=0.01,
     logging_dir="./logs",
-    bf16=True if torch.cuda.is_available() else False,  # bf16 only if available
+    bf16=torch.cuda.is_available() and torch.cuda.is_bf16_supported(),
     save_total_limit=2,
     push_to_hub=False,
 )
