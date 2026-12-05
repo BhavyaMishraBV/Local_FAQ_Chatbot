@@ -12,16 +12,7 @@ lemmatizer = WordNetLemmatizer()
 
 responses = {
     "Hi":"hey there",
-    "SUp":"Wssup G",
-    "hello": "Hi, I am here to assist you. Let me know how I can help you?",
-    "bye": "Goodbye! Thanks for the interaction.",
-    "how are you": "I'm doing great! How are you feeling today?",
-    "what should i call you": "I am Bhavya's chatbot! What's your name?",
-    "your name": "You can call me BPCBot (Bhavya Petra Chelsea Chat Bot)",
-    "thank you": "You're welcome! Happy to help.",
-    "who made you": "I was created by Bhavya using some Python magic and knowledge!! Avengers Assembled by his command.",
-    "who is bhavya": "Bhavya, First of his name, king of the Andals and the First Men, protector of the realm... king of the 7 kingdoms...(lol)",
-    "who is arafat?": "Arafat is the professor who would give Bhavya, Chelsea, and Petra A this semester for sure"
+    # other general Questions and answers pairs Accirding to your needs.
 }
 
 
