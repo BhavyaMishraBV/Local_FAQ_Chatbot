@@ -2,6 +2,7 @@ import os
 from transformers import GPT2Tokenizer, GPT2LMHeadModel, Trainer, TrainingArguments
 from datasets import Dataset
 import pandas as pd
+from transformers import DataCollatorForLanguageModeling
 
 # Step 1: Load your FAQ dataset from CSV (adjust path if needed)
 df = pd.read_excel(os.environ.get("TRAIN_DATA", "data/train_faq.xlsx"))
@@ -19,20 +20,20 @@ model = AutoModelForCausalLM.from_pretrained("distilbert/distilgpt2")
 tokenizer.pad_token = tokenizer.eos_token
 
 # Step 3: Tokenize the data
-def tokenize_function(example):
-    # Convert the question and answer to a string
-    input_text = f"Question: {example['Question']} Answer: {example['Answer']}"
-    
-    # Tokenize the input text
-    encoding = tokenizer(input_text, truncation=True, padding="max_length", max_length=512)
-    
-    # Set the labels to be the same as the input_ids for language modeling
-    encoding['labels'] = encoding['input_ids']
-    
-    return encoding
+def tokenize_function(batch):
+    # batched=True passes lists of rows, so build one text per row.
+    texts = [f"Question: {q} Answer: {a}"
+             for q, a in zip(batch["Question"], batch["Answer"])]
+    return tokenizer(texts, truncation=True, max_length=512)
 
-# Tokenize the dataset
-tokenized_dataset = dataset.map(tokenize_function, batched=True, remove_columns=["Question", "Answer"])
+# Pads each batch dynamically and sets padding positions to -100 in the labels.
+data_collator = DataCollatorForLanguageModeling(tokenizer, mlm=False)
+trainer = Trainer(
+    model=model,
+    args=training_args,
+    train_dataset=tokenized_dataset,
+    data_collator=data_collator,
+)
 
 # Step 4: Set up Training Arguments
 training_args = TrainingArguments(
