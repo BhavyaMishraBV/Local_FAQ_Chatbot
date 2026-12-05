@@ -17,9 +17,14 @@ except ImportError:
     from faq_dict_example import faq_dict    # empty template shipped with the repo
 from peft import PeftModel
 
-
-nltk.download('punkt') #only need to do this once
-nltk.download('stopwords') #Only need to do this once.
+# One-time setup (see README). Downloads only if a resource is missing.
+for pkg, path in [("punkt", "tokenizers/punkt"),
+                  ("punkt_tab", "tokenizers/punkt_tab"),
+                  ("stopwords", "corpora/stopwords")]:
+    try:
+        nltk.data.find(path)
+    except LookupError:
+        nltk.download(pkg, quiet=True)
 
 ## The following section was for finetuned model and I replaced it with the modified LoRA adapters instead, which is called as follows:
 ##model_name = "google/flan-t5-small"
