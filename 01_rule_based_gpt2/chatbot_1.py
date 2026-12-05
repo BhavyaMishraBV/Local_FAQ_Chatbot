@@ -3,8 +3,15 @@ from nltk.tokenize import word_tokenize
 from nltk.stem import WordNetLemmatizer
 from transformers import GPT2LMHeadModel, GPT2Tokenizer
 
-#nltk.download('punkt')
-#nltk.download('wordnet')
+
+# One-time setup (see README). Downloads only if a resource is missing.
+for pkg, path in [("punkt", "tokenizers/punkt"),
+                  ("punkt_tab", "tokenizers/punkt_tab"),
+                  ("stopwords", "corpora/stopwords")]:
+    try:
+        nltk.data.find(path)
+    except LookupError:
+        nltk.download(pkg, quiet=True)
 
 
 lemmatizer = WordNetLemmatizer()
