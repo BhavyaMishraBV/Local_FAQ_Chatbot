@@ -35,7 +35,8 @@ trainer = Trainer(
 
 # Step 4: Tokenize the dataset
 tokenized_dataset = dataset.map(tokenize_function, batched=True, remove_columns=["Question", "Answer"])
-
+use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+use_fp16 = torch.cuda.is_available() and not use_bf16
 # Step 5: Set up Training Arguments
 training_args = TrainingArguments(
     output_dir="./checkpoints_llama",  # Specify output directory for the fine-tuned model
