@@ -67,7 +67,7 @@ print("Chatbot is running! Type 'quit' to exit.")
 while True:
     user_input = input("You: ")
     if user_input.lower() == 'quit':
-        print("Bot: See you next time! 👋")
+        print("Bot: See you next time!")
         break
     reply = chatbot_response(user_input)
     print("Bot:", reply)
