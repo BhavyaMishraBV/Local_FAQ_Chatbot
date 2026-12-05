@@ -72,14 +72,28 @@ Optional environment variables: `TRAIN_DATA` (default `data/train_faq.xlsx`),
 | 02 TinyLlama (1.1B) full fine-tune | A GPU with roughly 20 GB or more of memory; skip it or use LoRA on smaller hardware |
 | Chatbot | CPU is fine |
 
-Precision is chosen automatically: bf16 where the GPU supports it, fp16 on
+Precision is chosen from the hardware: bf16 where the GPU supports it, fp16 on
 older GPUs, and full precision on CPU.
 
 ## Reading the comparisons
 
-**What this pipeline is for.** It is not a controlled benchmark of training
-methods. It is a practical search for the model that suits a small dataset at
-the lowest resource cost, so each step uses the recipe that was actually run.
+**What this pipeline is for.** It is a practical search for the model that
+suits a small dataset at the lowest resource cost. It is not a controlled
+benchmark.
+
+**Choosing among the three models.** All three models see the same training
+data, the same test set, the same metric and the same output cap, and padding is
+ignored in the training loss for all of them. Each model otherwise keeps a
+reasonable recipe for its own type (epochs, learning rate, batch size and
+maximum length differ), and the models differ greatly in size on purpose. Treat
+step 3 as a way to shortlist a model for your own data, not as a ranking of the
+architectures.
+
+**Full fine-tuning vs LoRA.** Both FLAN-T5 scripts use the same tokenization,
+the same label masking (padding ignored in the loss), the same data collator,
+and the same epochs and batch size, so step 5 compares the two methods on equal
+footing. LoRA keeps its own adapter settings (rank 8, query and value layers).
+This is still a small-dataset, low-resource comparison, not a general benchmark.
 
 **Fuzzy matching is an example metric, not a verdict.** Fuzzy string matching
 scores how similar the wording is, and similar wording does not guarantee a
