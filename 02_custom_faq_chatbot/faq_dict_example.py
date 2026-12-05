@@ -1,4 +1,4 @@
-# Template for your own FAQ answers. Copy this file to faq_dict.py and fill it in.
+# Template for your own FAQ answers. Copy this file to faq_dict.py and fill it in with your local required data.
 # chatbot.py loads faq_dict.py when it exists (keep it private, see .gitignore),
 # otherwise it falls back to this empty template and relies on the model alone.
 #
