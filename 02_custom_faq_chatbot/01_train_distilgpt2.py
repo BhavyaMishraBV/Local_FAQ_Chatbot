@@ -1,18 +1,20 @@
 import os
-from transformers import GPT2Tokenizer, GPT2LMHeadModel, Trainer, TrainingArguments
+from transformers import (
+    AutoTokenizer,
+    AutoModelForCausalLM,
+    Trainer,
+    TrainingArguments,
+    DataCollatorForLanguageModeling,
+)
 from datasets import Dataset
 import pandas as pd
-from transformers import DataCollatorForLanguageModeling
 
-# Step 1: Load your FAQ dataset from CSV (adjust path if needed)
+# Step 1: Load your FAQ dataset (columns: Question, Answer)
 df = pd.read_excel(os.environ.get("TRAIN_DATA", "data/train_faq.xlsx"))
 dataset = Dataset.from_pandas(df)
 print('Data loaded')
 
 # Step 2: Initialize Tokenizer and Model
-# Load model directly
-from transformers import AutoTokenizer, AutoModelForCausalLM
-
 tokenizer = AutoTokenizer.from_pretrained("distilbert/distilgpt2")
 model = AutoModelForCausalLM.from_pretrained("distilbert/distilgpt2")
 
@@ -26,18 +28,14 @@ def tokenize_function(batch):
              for q, a in zip(batch["Question"], batch["Answer"])]
     return tokenizer(texts, truncation=True, max_length=512)
 
+tokenized_dataset = dataset.map(tokenize_function, batched=True, remove_columns=["Question", "Answer"])
+
 # Pads each batch dynamically and sets padding positions to -100 in the labels.
 data_collator = DataCollatorForLanguageModeling(tokenizer, mlm=False)
-trainer = Trainer(
-    model=model,
-    args=training_args,
-    train_dataset=tokenized_dataset,
-    data_collator=data_collator,
-)
 
 # Step 4: Set up Training Arguments
 training_args = TrainingArguments(
-    output_dir="./checkpoints_distilGPT",   # Directory to save the model
+    output_dir="./checkpoints_distilGPT",   # Directory to save checkpoints
     per_device_train_batch_size=2,     # Adjust batch size for smaller models
     num_train_epochs=3,                # Number of training epochs
     logging_dir="./logs",              # Directory to save logs
@@ -52,6 +50,7 @@ trainer = Trainer(
     model=model,
     args=training_args,
     train_dataset=tokenized_dataset,
+    data_collator=data_collator,
 )
 
 # Step 6: Start training
