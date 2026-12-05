@@ -4,6 +4,18 @@ A custom model trained on your own question-and-answer pairs, small enough to
 run locally. Any small business can use it: write your answers first, then run
 the steps below.
 
+## Setup
+
+```
+pip install -r ../requirements.txt
+python -m nltk.downloader punkt punkt_tab stopwords
+```
+
+The NLTK download is a one-time step, and `chatbot.py` only fetches a resource
+again if it is missing. The first run also downloads the base models from
+Hugging Face. After that everything is cached and runs offline (set
+`HF_HUB_OFFLINE=1` to enforce it).
+
 ## The steps
 
 1. **Prepare the Q&A dataset.** One question and one one-sentence answer per
@@ -50,8 +62,51 @@ python chatbot.py
 
 Optional environment variables: `TRAIN_DATA` (default `data/train_faq.xlsx`),
 `TEST_DATA` (default `data/test_faq.xlsx`), `ADAPTER_PATH` (default
-`./flan_t5_lora_faq_LoRA`). A GPU makes training much faster but is not
-required for the small models.
+`./flan_t5_lora_faq_LoRA`).
+
+## Hardware
+
+| Step | Needs |
+|---|---|
+| 01 DistilGPT2, 03 FLAN-T5 full, 05 LoRA | Runs on CPU for small datasets; a GPU makes it much faster |
+| 02 TinyLlama (1.1B) full fine-tune | A GPU with roughly 20 GB or more of memory; skip it or use LoRA on smaller hardware |
+| Chatbot | CPU is fine |
+
+Precision is chosen automatically: bf16 where the GPU supports it, fp16 on
+older GPUs, and full precision on CPU.
+
+## Reading the comparisons
+
+**What this pipeline is for.** It is not a controlled benchmark of training
+methods. It is a practical search for the model that suits a small dataset at
+the lowest resource cost, so each step uses the recipe that was actually run.
+
+**Fuzzy matching is an example metric, not a verdict.** Fuzzy string matching
+scores how similar the wording is, and similar wording does not guarantee a
+correct answer. It is used here because it is simple and needs no extra model.
+For a stronger check, replace it with a semantic similarity score from an
+open-weights embedding model. These work well for small question-answer
+mapping tasks and need no training of their own:
+
+- `sentence-transformers/all-MiniLM-L6-v2`
+- `sentence-transformers/all-mpnet-base-v2`
+- `BAAI/bge-large-en-v1.5`
+- `mixedbread-ai/mxbai-embed-large-v1`
+
+A drop-in replacement for `fuzz.ratio` in the two evaluation scripts:
+
+```python
+from sentence_transformers import SentenceTransformer, util
+
+embedder = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+
+def semantic_score(generated, expected):
+    a, b = embedder.encode([generated, expected])
+    return float(util.cos_sim(a, b)) * 100
+```
+
+Even then, keep the final choice a human judgement. Only you know which
+answers matter most.
 
 ## Your FAQ layer
 
