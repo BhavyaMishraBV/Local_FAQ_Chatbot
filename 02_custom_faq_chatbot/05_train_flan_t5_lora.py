@@ -119,10 +119,7 @@ training_args = TrainingArguments(
 
     logging_dir="./logs",
     logging_steps=10,
-
-    bf16=False,
-    fp16=torch.cuda.is_available(),
-
+    bf16=torch.cuda.is_available() and torch.cuda.is_bf16_supported(),
     report_to="none",
     push_to_hub=False
 )
