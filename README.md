@@ -18,10 +18,12 @@ questions instantly and falls back to the model for the rest.
 
 ```
 pip install -r requirements.txt
+python -m nltk.downloader punkt punkt_tab stopwords
 cd 02_custom_faq_chatbot
 ```
 
 Then follow the numbered steps in [its README](02_custom_faq_chatbot/README.md).
+The NLTK data and the base models download once; after that it runs offline.
 
 ## Your data stays yours
 
